@@ -6,6 +6,7 @@
 The platform brings together patients, hospitals and insurers through an intelligent digital claims workflow, with a focus on documentation readiness, claim tracking, consent-based information exchange and healthcare analytics.
 
 🔗 **Live Application:** [Open ClaimPulse AI](https://ai.studio/apps/35641372-af1c-4b2d-a6ff-d5e99123ec0d)
+**Deployment url:** https://claim-pulse-ai.vercel.app/
 
 ---
 
