@@ -1,0 +1,6 @@
+{
+  "name": "ArogyaClaim",
+  "description": "Interactive observatory and AI claim adjudication workbench exploring the digital transformation of health insurance claims in India through ABDM, NHCX, HL7 FHIR Electronic Health Records, and Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
