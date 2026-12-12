@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ClaimDatasetRecord } from '../data/claimsDataset';
 import type { AdjudicationResult } from './AiClaimAdjudicator';
+import { safeJsonFetch } from '../utils/safeFetch';
 
 interface StakeholderHubProps {
   claims: ClaimDatasetRecord[];
@@ -78,7 +79,7 @@ export function StakeholderHub({
       const estimatedConsumables =
         activeClaim.claimedInr - estimatedRoom - estimatedProcedure - estimatedDiagnostics;
 
-      const response = await fetch('/api/analyze-claim', {
+      const apiRes = await safeJsonFetch<AdjudicationResult>('/api/analyze-claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -105,13 +106,11 @@ export function StakeholderHub({
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Unable to run AI adjudication.');
+      if (!apiRes.ok) {
+        throw new Error(apiRes.message);
       }
 
-      const parsed = data as AdjudicationResult;
-      setAiResultsById((prev) => ({ ...prev, [activeClaim.claimId]: parsed }));
+      setAiResultsById((prev) => ({ ...prev, [activeClaim.claimId]: apiRes.data }));
     } catch (err: unknown) {
       setAiError(err instanceof Error ? err.message : 'AI service error.');
     } finally {

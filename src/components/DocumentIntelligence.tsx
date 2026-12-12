@@ -12,30 +12,54 @@ import {
   Upload,
 } from 'lucide-react';
 import type { ClaimRecord } from '../types/claims';
+import { safeJsonFetch } from '../utils/safeFetch';
 
 interface DocumentIntelligenceProps {
   claims?: ClaimRecord[];
   selectedClaimId?: string;
   initialSampleId?: string;
-  onAttachVerifiedDocument?: (claimId: string, documentCategory: string) => void;
+  onAttachVerifiedDocument?: (claimId: string, documentCategory: string, extracted?: ExtractedFields) => void;
   onRecordAudit: (action: string, targetId: string, details: string) => void;
 }
 
-interface ExtractedFields {
+export interface ExtractedLineItem {
+  description: string;
+  quantity: number;
+  amountInr: number;
+}
+
+export interface ExtractedFields {
   documentType: string;
+  patientName: string;
   demoIdentifier: string;
+  abhaId: string;
   hospitalName: string;
   admissionDate: string;
   dischargeDate: string;
   diagnosis: string;
   procedure: string;
+  invoiceNumber: string;
+  lineItems: ExtractedLineItem[];
   billAmountInr: number;
+  insurerName: string;
+  policyNumber: string;
   documentDate: string;
+  extractionConfidence: 'High' | 'Medium' | 'Low' | string;
   missingInformation: string[];
   inconsistentDates: string[];
   duplicateIndicators: string[];
   unreadableOrAmbiguousFields: string[];
   extractionNote: string;
+}
+
+interface DocumentHistoryEntry {
+  id: string;
+  timestamp: string;
+  fileName: string;
+  documentType: string;
+  confidence: string;
+  status: 'Extracted (Unverified)' | 'Human Verified' | 'Extraction Failed';
+  detail: string;
 }
 
 const SAMPLE_DOCUMENTS: {
@@ -186,6 +210,8 @@ export function DocumentIntelligence({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<ExtractedFields | null>(null);
   const [humanVerified, setHumanVerified] = useState(false);
+  const [duplicateFileWarning, setDuplicateFileWarning] = useState<string | null>(null);
+  const [processingHistory, setProcessingHistory] = useState<DocumentHistoryEntry[]>([]);
 
   useEffect(() => {
     if (selectedClaimId) {
@@ -244,6 +270,14 @@ export function DocumentIntelligence({
       return;
     }
 
+    if (processingHistory.some((h) => h.fileName.toLowerCase() === file.name.toLowerCase())) {
+      setDuplicateFileWarning(
+        `Warning: "${file.name}" matches a previously processed file in this session. Verify this is not a duplicate upload.`
+      );
+    } else {
+      setDuplicateFileWarning(null);
+    }
+
     setFileName(file.name);
     setExtracted(null);
     setHumanVerified(false);
@@ -274,9 +308,10 @@ export function DocumentIntelligence({
     setLoading(true);
     setErrorMsg(null);
     setHumanVerified(false);
+    const ts = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
     try {
-      const response = await fetch('/api/document-extract', {
+      const apiRes = await safeJsonFetch<ExtractedFields>('/api/document-extract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -287,11 +322,46 @@ export function DocumentIntelligence({
           mimeType: mimeType ?? undefined,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to extract document fields.');
+
+      if (!apiRes.ok) {
+        setProcessingHistory((prev) => [
+          {
+            id: `DOC-${Date.now()}`,
+            timestamp: ts,
+            fileName,
+            documentType: selectedCategory,
+            confidence: 'N/A',
+            status: 'Extraction Failed',
+            detail: `${apiRes.code} (HTTP ${apiRes.status}): ${apiRes.message}`,
+          },
+          ...prev,
+        ]);
+        throw new Error(apiRes.message);
       }
-      setExtracted(data as ExtractedFields);
+
+      const result = {
+        ...apiRes.data,
+        patientName: apiRes.data.patientName || '',
+        abhaId: apiRes.data.abhaId || '',
+        invoiceNumber: apiRes.data.invoiceNumber || '',
+        insurerName: apiRes.data.insurerName || '',
+        policyNumber: apiRes.data.policyNumber || '',
+        extractionConfidence: apiRes.data.extractionConfidence || 'Medium',
+        lineItems: Array.isArray(apiRes.data.lineItems) ? apiRes.data.lineItems : [],
+      };
+      setExtracted(result);
+      setProcessingHistory((prev) => [
+        {
+          id: `DOC-${Date.now()}`,
+          timestamp: ts,
+          fileName,
+          documentType: result.documentType || selectedCategory,
+          confidence: result.extractionConfidence,
+          status: 'Extracted (Unverified)',
+          detail: `Bill ₹${(result.billAmountInr || 0).toLocaleString('en-IN')} · ${result.missingInformation.length} missing fields flagged`,
+        },
+        ...prev,
+      ]);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Extraction service error.');
     } finally {
@@ -311,6 +381,19 @@ export function DocumentIntelligence({
   const handleConfirmHumanReview = () => {
     if (!extracted) return;
     setHumanVerified(true);
+    const ts = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    setProcessingHistory((prev) => [
+      {
+        id: `DOC-VER-${Date.now()}`,
+        timestamp: ts,
+        fileName,
+        documentType: extracted.documentType,
+        confidence: extracted.extractionConfidence,
+        status: 'Human Verified',
+        detail: `Verified by reviewer for ${extracted.demoIdentifier || fileName}.`,
+      },
+      ...prev,
+    ]);
     onRecordAudit(
       'Document Fields Reviewed',
       extracted.demoIdentifier || fileName,
@@ -443,10 +526,21 @@ export function DocumentIntelligence({
 
             {extracted && !loading && (
               <div className="space-y-5">
+                {duplicateFileWarning && (
+                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    {duplicateFileWarning}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                  <span className="text-sm font-semibold text-slate-900">
-                    Extracted Fields (Editable Draft)
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-900">
+                      Extracted Fields (Editable Draft)
+                    </span>
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-800">
+                      Confidence: {extracted.extractionConfidence}
+                    </span>
+                  </div>
                   {humanVerified ? (
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                       <CheckCircle2 className="w-4 h-4" />
@@ -471,11 +565,30 @@ export function DocumentIntelligence({
                     />
                   </div>
                   <div>
+                    <label className="block text-slate-600 mb-1">Patient Name (Demo)</label>
+                    <input
+                      type="text"
+                      value={extracted.patientName}
+                      onChange={(e) => handleFieldEdit('patientName', e.target.value)}
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-slate-600 mb-1">Patient-Free Demo ID</label>
                     <input
                       type="text"
                       value={extracted.demoIdentifier}
                       onChange={(e) => handleFieldEdit('demoIdentifier', e.target.value)}
+                      className="w-full px-3 py-1.5 font-mono bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 mb-1">ABHA ID (If Present)</label>
+                    <input
+                      type="text"
+                      value={extracted.abhaId}
+                      onChange={(e) => handleFieldEdit('abhaId', e.target.value)}
+                      placeholder="Not detected"
                       className="w-full px-3 py-1.5 font-mono bg-white border border-slate-200 rounded-lg"
                     />
                   </div>
@@ -489,7 +602,34 @@ export function DocumentIntelligence({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 mb-1">Bill Amount (INR)</label>
+                    <label className="block text-slate-600 mb-1">Invoice Number</label>
+                    <input
+                      type="text"
+                      value={extracted.invoiceNumber}
+                      onChange={(e) => handleFieldEdit('invoiceNumber', e.target.value)}
+                      className="w-full px-3 py-1.5 font-mono bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 mb-1">Insurer</label>
+                    <input
+                      type="text"
+                      value={extracted.insurerName}
+                      onChange={(e) => handleFieldEdit('insurerName', e.target.value)}
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 mb-1">Policy Number</label>
+                    <input
+                      type="text"
+                      value={extracted.policyNumber}
+                      onChange={(e) => handleFieldEdit('policyNumber', e.target.value)}
+                      className="w-full px-3 py-1.5 font-mono bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 mb-1">Total Bill Amount (INR)</label>
                     <input
                       type="number"
                       value={extracted.billAmountInr}
@@ -524,7 +664,7 @@ export function DocumentIntelligence({
                       className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg"
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-slate-600 mb-1">Procedure</label>
                     <input
                       type="text"
@@ -534,6 +674,26 @@ export function DocumentIntelligence({
                     />
                   </div>
                 </div>
+
+                {extracted.lineItems && extracted.lineItems.length > 0 && (
+                  <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-1.5 text-xs">
+                    <div className="font-semibold text-slate-800">
+                      Extracted Line Items ({extracted.lineItems.length})
+                    </div>
+                    <div className="divide-y divide-slate-100 max-h-36 overflow-y-auto">
+                      {extracted.lineItems.map((li, idx) => (
+                        <div key={idx} className="py-1 flex justify-between gap-3">
+                          <span className="text-slate-700 truncate">
+                            {li.description} (Qty: {li.quantity || 1})
+                          </span>
+                          <span className="font-mono tabular-nums font-medium text-slate-900 shrink-0">
+                            ₹{(li.amountInr || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Highlighted Quality Issues */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -625,7 +785,7 @@ export function DocumentIntelligence({
                       type="button"
                       disabled={attachedToClaim}
                       onClick={() => {
-                        onAttachVerifiedDocument(targetClaimId, selectedCategory);
+                        onAttachVerifiedDocument(targetClaimId, selectedCategory, extracted);
                         setAttachedToClaim(true);
                       }}
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 disabled:bg-emerald-700 cursor-pointer whitespace-nowrap"
@@ -639,6 +799,42 @@ export function DocumentIntelligence({
             )}
           </div>
         </div>
+
+        {processingHistory.length > 0 && (
+          <div className="pt-4 border-t border-slate-200 space-y-2">
+            <div className="text-xs font-semibold text-slate-900">
+              Upload & Processing History ({processingHistory.length})
+            </div>
+            <div className="space-y-1.5 max-h-44 overflow-y-auto text-xs">
+              {processingHistory.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-[11px] text-slate-500 mr-2">{item.timestamp}</span>
+                    <span className="font-semibold text-slate-800">{item.fileName}</span>
+                    <span className="text-slate-500 ml-2">({item.documentType})</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
+                        item.status === 'Human Verified'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : item.status === 'Extraction Failed'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                    <span className="text-[11px] text-slate-600">{item.detail}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

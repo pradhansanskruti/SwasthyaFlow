@@ -191,6 +191,13 @@ export function NewClaimForm({ existingCount, onCreateClaim, onNavigate }: NewCl
             Submit a synthetic cashless or reimbursement claim into the live platform queue for readiness scoring, journey tracking, and anomaly screening.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('room-selection')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 text-xs font-semibold text-sky-800 hover:bg-sky-100 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          Check Room Selection & Policy Rent Cap →
+        </button>
       </div>
 
       {createdId && (

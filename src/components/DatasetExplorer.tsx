@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { safeJsonFetch } from '../utils/safeFetch';
 import {
   ArrowRight,
   ArrowUpDown,
@@ -110,7 +111,7 @@ export function DatasetExplorer({ claims, onOpenClaimInHub }: DatasetExplorerPro
     setIntelError(null);
 
     try {
-      const response = await fetch('/api/claims-intelligence', {
+      const apiRes = await safeJsonFetch<PortfolioIntelligenceReport>('/api/claims-intelligence', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -118,11 +119,10 @@ export function DatasetExplorer({ claims, onOpenClaimInHub }: DatasetExplorerPro
           claims: filteredRecords.length > 0 ? filteredRecords : claims,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to generate portfolio intelligence.');
+      if (!apiRes.ok) {
+        throw new Error(apiRes.message);
       }
-      setIntelReport(data as PortfolioIntelligenceReport);
+      setIntelReport(apiRes.data);
     } catch (err: unknown) {
       setIntelError(err instanceof Error ? err.message : 'Unable to reach AI Intelligence.');
     } finally {

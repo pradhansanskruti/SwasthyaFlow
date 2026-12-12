@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 import {
   BarChart3,
   Database,
+  FileSpreadsheet,
   Info,
+  Printer,
   RotateCcw,
   TrendingUp,
 } from 'lucide-react';
@@ -10,12 +13,29 @@ import { DatasetExplorer } from './DatasetExplorer';
 import { ImpactSimulator } from './ImpactSimulator';
 import { NATIONAL_BENCHMARKS } from '../data/claimsData';
 import type { ClaimDatasetRecord } from '../data/claimsDataset';
-import type { ClaimRecord, ClaimStatus, ConsentStatus, PayerType } from '../types/claims';
+import { BASE_ROOM_CATALOG, DEMO_HOSPITALS } from '../data/roomSelectionData';
+import type {
+  ActiveDatasetMeta,
+  ClaimBillingLedger,
+  ClaimRecord,
+  ClaimStatus,
+  ConsentStatus,
+  InsurerQueryRecord,
+  PayerType,
+  PublishedBenchmarkItem,
+  SavedRoomAdmissionRecord,
+} from '../types/claims';
 
 interface ClaimsAnalyticsDashboardProps {
   claims: ClaimRecord[];
   legacyClaims: ClaimDatasetRecord[];
+  benchmarks?: PublishedBenchmarkItem[];
+  datasetMeta?: ActiveDatasetMeta;
+  roomAdmissions?: SavedRoomAdmissionRecord[];
+  ledgersByClaim?: Record<string, ClaimBillingLedger>;
+  queries?: InsurerQueryRecord[];
   onOpenClaimInHub: (claimId: string) => void;
+  onNavigateToDataset?: () => void;
 }
 
 const ALL_STATUSES: ClaimStatus[] = [
@@ -47,18 +67,23 @@ const ALL_CONSENTS: ConsentStatus[] = [
 export function ClaimsAnalyticsDashboard({
   claims,
   legacyClaims,
+  benchmarks,
+  datasetMeta,
+  roomAdmissions = [],
+  queries = [],
   onOpenClaimInHub,
+  onNavigateToDataset,
 }: ClaimsAnalyticsDashboardProps) {
   const [subTab, setSubTab] = useState<'analytics' | 'explorer' | 'simulator'>('analytics');
 
-  // 8 Required Live Filters
+  // 8 Required Live Filters (empty dateFrom/dateTo supports any imported date range automatically)
   const [stateFilter, setStateFilter] = useState<string>('All');
   const [payerFilter, setPayerFilter] = useState<'All' | PayerType>('All');
   const [hospitalTypeFilter, setHospitalTypeFilter] = useState<string>('All');
   const [procedureFilter, setProcedureFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | ClaimStatus>('All');
-  const [dateFrom, setDateFrom] = useState<string>('2026-01-01');
-  const [dateTo, setDateTo] = useState<string>('2026-12-31');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
   const [abhaFilter, setAbhaFilter] = useState<'All' | 'Linked' | 'Unlinked'>('All');
   const [consentFilter, setConsentFilter] = useState<'All' | ConsentStatus>('All');
 
@@ -102,8 +127,8 @@ export function ClaimsAnalyticsDashboard({
     setHospitalTypeFilter('All');
     setProcedureFilter('All');
     setStatusFilter('All');
-    setDateFrom('2026-01-01');
-    setDateTo('2026-12-31');
+    setDateFrom('');
+    setDateTo('');
     setAbhaFilter('All');
     setConsentFilter('All');
   };
@@ -361,16 +386,37 @@ export function ClaimsAnalyticsDashboard({
     <div className="space-y-6">
       {/* Persistent Synthetic Demo Data Banner */}
       <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-950">
-        <div className="flex items-center gap-2.5">
-          <Info className="w-4 h-4 text-blue-700 shrink-0" />
-          <span>
-            <strong>Synthetic Demo Data – Not Actual Patient or Insurer Records.</strong>{' '}
-            Charts and KPIs reflect the {claims.length}-record synthetic Indian claims demo dataset. Published aggregate benchmarks are kept strictly separate below.
-          </span>
+        <div className="flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div>
+              <strong>
+                DEMO DATA: These 500 claim records are synthetic and do not represent actual patient,
+                hospital, insurer or PM-JAY records.
+              </strong>
+            </div>
+            <div className="text-[11px] text-blue-900">
+              Active source:{' '}
+              <strong>{datasetMeta ? datasetMeta.fileName : 'Built-in Synthetic Portfolio'}</strong>
+              {datasetMeta ? ` · ${datasetMeta.worksheetName} · Updated: ${datasetMeta.uploadedAt}` : ''}.
+              Published aggregate benchmarks are kept strictly separate below.
+            </div>
+          </div>
         </div>
-        <span className="font-mono font-semibold text-blue-800 tabular-nums">
-          Showing {filtered.length} / {claims.length} claims
-        </span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="font-mono font-semibold text-blue-800 tabular-nums">
+            Showing {filtered.length} / {claims.length} claims
+          </span>
+          {onNavigateToDataset && (
+            <button
+              type="button"
+              onClick={onNavigateToDataset}
+              className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-blue-800 font-semibold hover:bg-blue-100/60 cursor-pointer"
+            >
+              Manage Dataset
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Sub-view Switcher */}
@@ -421,6 +467,52 @@ export function ClaimsAnalyticsDashboard({
           >
             <TrendingUp className="w-3.5 h-3.5" />
             Policy & ROI Impact Simulator
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const wb = XLSX.utils.book_new();
+              const wsClaims = XLSX.utils.json_to_sheet(
+                filtered.map((c) => ({
+                  Claim_ID: c.claimId,
+                  Patient_Name: c.patientName,
+                  State: c.state,
+                  Hospital: c.hospitalName,
+                  Insurer: c.insurerName,
+                  Department: c.diagnosisGroup,
+                  Claimed_INR: c.claimedInr,
+                  Approved_INR: c.approvedInr,
+                  Outcome: c.outcome,
+                  Turnaround_Hours: c.turnaroundHours,
+                  EHR_Score: c.ehrCompletenessScore,
+                }))
+              );
+              const wsBm = XLSX.utils.json_to_sheet(
+                (benchmarks && benchmarks.length > 0 ? benchmarks : NATIONAL_BENCHMARKS).map((b) => ({
+                  Indicator: b.label,
+                  Value: b.value,
+                  Context: b.context,
+                }))
+              );
+              XLSX.utils.book_append_sheet(wb, wsClaims, 'Filtered_Synthetic_Claims');
+              XLSX.utils.book_append_sheet(wb, wsBm, 'Published_Benchmarks');
+              XLSX.writeFile(wb, 'swasthyaflow-analytics-filtered-demo.xlsx');
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Export Filtered Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Print / PDF
           </button>
         </div>
       </div>
@@ -796,6 +888,77 @@ export function ClaimsAnalyticsDashboard({
             </div>
           </div>
 
+          {/* Hospital Operations, Insurer Performance & Document Deficiency Trends */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h4 className="text-sm font-semibold text-slate-900">
+                  Operational Efficiency, Occupancy & Document Deficiency Trends
+                </h4>
+                <p className="text-xs text-slate-500">
+                  Room occupancy, average length of stay, insurer turnaround, and active query deficiency drivers.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">Simulated Bed Occupancy Rate</div>
+                <div className="text-xl font-bold font-mono text-sky-700 mt-1">
+                  {Math.min(
+                    100,
+                    Math.round(
+                      ((BASE_ROOM_CATALOG.reduce((s, r) => s + r.occupiedSimulatedBeds, 0) *
+                        DEMO_HOSPITALS.length +
+                        roomAdmissions.length) /
+                        Math.max(
+                          1,
+                          BASE_ROOM_CATALOG.reduce((s, r) => s + r.totalSimulatedBeds, 0) *
+                            DEMO_HOSPITALS.length
+                        )) *
+                        100
+                    )
+                  )}
+                  %
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  Across {DEMO_HOSPITALS.length} demo hospitals
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">Avg Length of Stay (LOS)</div>
+                <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
+                  {roomAdmissions.length > 0
+                    ? (
+                        roomAdmissions.reduce((s, a) => s + a.stayDays, 0) / roomAdmissions.length
+                      ).toFixed(1)
+                    : '4.0'}{' '}
+                  days
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  From {roomAdmissions.length} saved admissions
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">Department Revenue Share (Top)</div>
+                <div className="text-sm font-bold text-slate-900 mt-1 truncate">
+                  {charts.byProcedure[0]?.label || 'Cardiology'}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {charts.byProcedure[0]?.value || 0} claims in active filter
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">Active Deficiency / Query Queue</div>
+                <div className="text-xl font-bold font-mono text-amber-700 mt-1">
+                  {queries.filter((q) => q.status !== 'Resolved').length} open
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {filtered.filter((c) => c.missingDocuments.length > 0).length} claims with missing docs
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Published Aggregate Benchmarks Kept Strictly Separate */}
           <div className="bg-white border border-slate-200 rounded-xl p-5">
             <div className="pb-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -809,7 +972,7 @@ export function ClaimsAnalyticsDashboard({
               </div>
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {NATIONAL_BENCHMARKS.map((b) => (
+              {(benchmarks && benchmarks.length > 0 ? benchmarks : NATIONAL_BENCHMARKS).map((b) => (
                 <div key={b.label}>
                   <div className="text-xl font-semibold font-mono tabular-nums text-blue-700">
                     {b.value}

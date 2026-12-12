@@ -16,6 +16,7 @@ import {
   type ClaimLineItem,
   type ClinicalCasePreset,
 } from '../data/claimsData';
+import { safeJsonFetch } from '../utils/safeFetch';
 
 interface AuditCheck {
   checkName: string;
@@ -145,7 +146,7 @@ export function AiClaimAdjudicator({ externalPreset }: AiClaimAdjudicatorProps) 
     setErrorMessage(null);
 
     try {
-      const response = await fetch('/api/analyze-claim', {
+      const apiRes = await safeJsonFetch<AdjudicationResult>('/api/analyze-claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -167,12 +168,11 @@ export function AiClaimAdjudicator({ externalPreset }: AiClaimAdjudicatorProps) 
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to analyze claim.');
+      if (!apiRes.ok) {
+        throw new Error(apiRes.message);
       }
 
-      setResult(data as AdjudicationResult);
+      setResult(apiRes.data);
     } catch (err: unknown) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to reach AI adjudication service.'

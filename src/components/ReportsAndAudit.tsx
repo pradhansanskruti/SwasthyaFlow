@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 import {
   ClipboardList,
   Download,
+  FileSpreadsheet,
   FileText,
   Info,
+  Printer,
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { NATIONAL_BENCHMARKS } from '../data/claimsData';
 import type { AuditLogEntry, ClaimAnomalyFlag, ClaimRecord, UserRole } from '../types/claims';
+import { ROLE_PERMISSIONS } from '../utils/rbac';
 
 interface ReportsAndAuditProps {
   claims: ClaimRecord[];
@@ -186,6 +191,40 @@ export function ReportsAndAudit({
     );
   };
 
+  const downloadExcelReport = () => {
+    const wb = XLSX.utils.book_new();
+    const claimRows = claims.map((c) => ({
+      Claim_ID: c.claimId,
+      Patient_Demo_ID: c.patientDemoId,
+      Patient_Name: c.patientName,
+      Hospital_Name: c.hospitalName,
+      Insurer: c.insurerName,
+      Department: c.diagnosisGroup,
+      Claimed_INR: c.claimedInr,
+      Approved_INR: c.approvedInr,
+      Outcome: c.outcome,
+      EHR_Readiness_Score: c.ehrCompletenessScore,
+      Turnaround_Hours: c.turnaroundHours,
+      Consent_Status: c.consentStatus,
+    }));
+    const wsClaims = XLSX.utils.json_to_sheet(claimRows);
+    const wsBenchmarks = XLSX.utils.json_to_sheet(
+      NATIONAL_BENCHMARKS.map((b) => ({
+        Indicator: b.label,
+        Published_Value: b.value,
+        Source_Context: b.context,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, wsClaims, 'Claims_Synthetic');
+    XLSX.utils.book_append_sheet(wb, wsBenchmarks, 'Published_Benchmarks');
+    XLSX.writeFile(wb, 'swasthyaflow-claims-export-demo.xlsx');
+    onRecordAudit(
+      'Exported Excel Management Workbook',
+      'PORTFOLIO-500',
+      'Downloaded .xlsx workbook keeping synthetic claims and published benchmarks on separate worksheets.'
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs text-blue-950">
@@ -328,14 +367,39 @@ export function ReportsAndAudit({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={downloadManagementSummaryReport}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download Management Summary Report (.txt)
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={downloadManagementSummaryReport}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Text (.txt)
+            </button>
+            <button
+              type="button"
+              onClick={downloadExcelReport}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Excel (.xlsx)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onRecordAudit(
+                  'Printed Management Summary',
+                  'PORTFOLIO-500',
+                  'Opened browser print / Save-as-PDF dialog.'
+                );
+                window.print();
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print / PDF
+            </button>
+          </div>
         </div>
       </div>
 
@@ -356,10 +420,11 @@ export function ReportsAndAudit({
               className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             >
               <option value="All">All Roles</option>
-              <option value="Patient">Patient</option>
-              <option value="Hospital Billing Team">Hospital Billing Team</option>
-              <option value="Insurance Reviewer">Insurance Reviewer</option>
-              <option value="Hospital Administrator">Hospital Administrator</option>
+              {(Object.keys(ROLE_PERMISSIONS) as UserRole[]).map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
             </select>
 
             <div className="relative">
