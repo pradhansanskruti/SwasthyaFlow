@@ -1,4 +1,4 @@
-# ClaimPulse AI
+# SwasthyaFlow
 ### Smarter Healthcare Claims. Powered by AI.
 
 **ClaimPulse AI** is an AI-powered health insurance claims management platform designed to demonstrate how Artificial Intelligence (AI), the Ayushman Bharat Digital Mission (ABDM), ABHA-linked health information exchange and Electronic Health Records (EHR) can improve health insurance claims processing in India.
