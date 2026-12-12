@@ -128,7 +128,7 @@ export function OverviewDashboard({
       </div>
 
       {/* Role-Aware Welcome + Interactive 4-Actor Ecosystem Loop */}
-      <div className="bg-gradient-to-br from-white via-white to-sky-50/60 border border-slate-200/80 rounded-2xl p-6 shadow-[0_2px_10px_rgba(14,165,233,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div className="bg-gradient-to-br from-white/90 via-white/85 to-sky-50/70 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-6 shadow-[0_2px_10px_rgba(14,165,233,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-2.5">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700">
             <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -229,7 +229,7 @@ export function OverviewDashboard({
         </div>
 
         {/* Interactive Portfolio Status Mix Bar */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-2">
+        <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-slate-800">Portfolio Outcome Distribution</span>
             <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
@@ -274,7 +274,7 @@ export function OverviewDashboard({
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden relative">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden relative">
             <div className="h-1 bg-slate-300 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Total Demo Claims</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-1">
@@ -283,7 +283,7 @@ export function OverviewDashboard({
             <div className="text-[11px] text-slate-500 mt-1">Synthetic dataset</div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
             <div className="h-1 bg-emerald-500 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Approved / Settled</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-emerald-700 mt-1">
@@ -294,7 +294,7 @@ export function OverviewDashboard({
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
             <div className="h-1 bg-amber-400 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Queries / Docs Pending</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-amber-700 mt-1">
@@ -303,7 +303,7 @@ export function OverviewDashboard({
             <div className="text-[11px] text-slate-500 mt-1">Requires billing action</div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
             <div className="h-1 bg-rose-500 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Rejected Claims</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-rose-700 mt-1">
@@ -314,7 +314,7 @@ export function OverviewDashboard({
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
             <div className="h-1 bg-sky-500 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Avg Settlement Time</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-sky-700 mt-1">
@@ -323,7 +323,7 @@ export function OverviewDashboard({
             <div className="text-[11px] text-slate-500 mt-1">Across all channels</div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
+          <div className="bg-white/86 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-4 overflow-hidden">
             <div className="h-1 bg-indigo-500 -mx-4 -mt-4 mb-3" />
             <div className="text-xs text-slate-500">Avg EHR Completeness</div>
             <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-1">
@@ -339,7 +339,7 @@ export function OverviewDashboard({
         <button
           type="button"
           onClick={() => onNavigate('readiness')}
-          className="text-left bg-white border border-slate-200/80 hover:border-sky-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
+          className="text-left bg-white/86 backdrop-blur-sm border border-slate-200/80 hover:border-sky-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
         >
           <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
             <ClipboardCheck className="w-4.5 h-4.5 text-sky-600" />
@@ -353,7 +353,7 @@ export function OverviewDashboard({
         <button
           type="button"
           onClick={() => onNavigate('consent')}
-          className="text-left bg-white border border-slate-200/80 hover:border-emerald-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
+          className="text-left bg-white/86 backdrop-blur-sm border border-slate-200/80 hover:border-emerald-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
         >
           <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
             <ShieldCheck className="w-4.5 h-4.5 text-emerald-600" />
@@ -367,7 +367,7 @@ export function OverviewDashboard({
         <button
           type="button"
           onClick={() => onNavigate('documents')}
-          className="text-left bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
+          className="text-left bg-white/86 backdrop-blur-sm border border-slate-200/80 hover:border-indigo-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
         >
           <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
             <FileSearch className="w-4.5 h-4.5 text-indigo-600" />
@@ -381,7 +381,7 @@ export function OverviewDashboard({
         <button
           type="button"
           onClick={() => onNavigate('anomalies')}
-          className="text-left bg-white border border-slate-200/80 hover:border-amber-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
+          className="text-left bg-white/86 backdrop-blur-sm border border-slate-200/80 hover:border-amber-300 hover:shadow-sm rounded-2xl p-4 transition-all cursor-pointer group"
         >
           <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
             <ShieldAlert className="w-4.5 h-4.5 text-amber-600" />
@@ -395,7 +395,7 @@ export function OverviewDashboard({
 
       {/* Active Claim Spotlight + Recent Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-white/88 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-sm font-semibold text-slate-900">
@@ -446,7 +446,7 @@ export function OverviewDashboard({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white/88 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-sm font-semibold text-slate-900">Selected Claim Snapshot</h3>
@@ -538,7 +538,7 @@ export function OverviewDashboard({
       </div>
 
       {/* Published Aggregate Benchmarks — Kept Strictly Separate from Synthetic Claim Data */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6">
+      <div className="bg-white/88 backdrop-blur-sm border border-slate-200/80 rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">

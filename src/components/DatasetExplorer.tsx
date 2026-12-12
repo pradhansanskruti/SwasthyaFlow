@@ -180,7 +180,7 @@ export function DatasetExplorer({ claims, onOpenClaimInHub }: DatasetExplorerPro
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'claimpulse-live-health-claims-dataset.csv';
+    link.download = 'swasthyaflow-live-health-claims-dataset.csv';
     link.click();
     URL.revokeObjectURL(url);
   };

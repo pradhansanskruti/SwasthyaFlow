@@ -158,7 +158,7 @@ export function SmartClaimsAssistant({ role, selectedClaim }: SmartClaimsAssista
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
-                  ClaimPulse AI Claims Assistant
+                  SwasthyaFlow Claims Assistant
                 </h3>
                 <div className="text-[11px] text-slate-500">{role} Perspective</div>
               </div>

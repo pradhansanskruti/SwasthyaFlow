@@ -270,7 +270,7 @@ export function ImpactSimulator() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#0D4A43] inline-block" />
-                  ClaimPulse AI Digital
+                  SwasthyaFlow Digital
                 </span>
               </div>
             </div>

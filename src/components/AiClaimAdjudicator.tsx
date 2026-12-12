@@ -188,7 +188,7 @@ export function AiClaimAdjudicator({ externalPreset }: AiClaimAdjudicatorProps) 
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `claimpulse-adjudication-${icd10Code || 'claim'}.json`;
+    link.download = `swasthyaflow-adjudication-${icd10Code || 'claim'}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };

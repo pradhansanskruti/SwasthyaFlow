@@ -115,7 +115,7 @@ export function ReportsAndAudit({
   const downloadClaimSummaryReport = () => {
     const reportText = [
       '====================================================================',
-      'CLAIMPULSE AI — SIMULATED DEMO OUTPUT (NOT AN ACTUAL INSURER OR CLINICAL RECORD)',
+      'SWASTHYAFLOW — SIMULATED DEMO OUTPUT (NOT AN ACTUAL INSURER OR CLINICAL RECORD)',
       '====================================================================',
       `Report Type       : Claim Summary Report`,
       `Generated At      : ${new Date().toISOString()}`,
@@ -142,7 +142,7 @@ export function ReportsAndAudit({
       'DISCLAIMER: Synthetic demo report. Final claim decisions belong solely to the authorised insurer.',
     ].join('\n');
 
-    triggerDownload(`claimpulse-claim-summary-${activeClaim.claimId}.txt`, reportText);
+    triggerDownload(`swasthyaflow-claim-summary-${activeClaim.claimId}.txt`, reportText);
     onRecordAudit(
       'Downloaded Claim Summary Report',
       activeClaim.claimId,
@@ -153,7 +153,7 @@ export function ReportsAndAudit({
   const downloadManagementSummaryReport = () => {
     const reportText = [
       '====================================================================',
-      'CLAIMPULSE AI — SIMULATED DEMO OUTPUT (MANAGEMENT SUMMARY REPORT)',
+      'SWASTHYAFLOW — SIMULATED DEMO OUTPUT (MANAGEMENT SUMMARY REPORT)',
       'Synthetic Demo Data – Not Actual Patient or Insurer Records.',
       '====================================================================',
       `Generated At            : ${new Date().toISOString()}`,
@@ -178,7 +178,7 @@ export function ReportsAndAudit({
       'SIMULATED DEMO OUTPUT — FOR DEMONSTRATION AND ANALYTICS REVIEW ONLY.',
     ].join('\n');
 
-    triggerDownload('claimpulse-management-summary-demo.txt', reportText);
+    triggerDownload('swasthyaflow-management-summary-demo.txt', reportText);
     onRecordAudit(
       'Downloaded Management Report',
       'PORTFOLIO-500',

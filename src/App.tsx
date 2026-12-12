@@ -518,7 +518,7 @@ export default function App() {
       <BackgroundGraphics />
 
       {/* Desktop Left Sidebar (256px) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white/85 backdrop-blur-md border-r border-slate-200/80 z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white/78 backdrop-blur-md border-r border-slate-200/80 z-30">
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100">
           <button
             type="button"
@@ -551,7 +551,7 @@ export default function App() {
             </span>
             <div>
               <div className="text-base font-bold text-slate-900 leading-tight font-editorial tracking-tight">
-                ClaimPulse AI
+                SwasthyaFlow
               </div>
               <div className="text-[11px] text-emerald-700 font-medium leading-tight">
                 ABDM · EHR · Smart Claims
@@ -629,7 +629,7 @@ export default function App() {
           <aside className="relative w-72 max-w-[85vw] bg-white h-full border-r border-slate-200 flex flex-col z-10">
             <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200">
               <span className="text-base font-bold text-slate-900 font-editorial">
-                ClaimPulse AI Navigation
+                SwasthyaFlow Navigation
               </span>
               <button
                 type="button"
@@ -672,7 +672,7 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0 relative z-10">
         {/* Top Utility Header (64px) */}
-        <header className="sticky top-0 z-20 h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-16 bg-white/75 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -684,7 +684,7 @@ export default function App() {
             </button>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500 truncate">
-                ClaimPulse AI / <span className="text-sky-700">{currentNavMeta.label}</span>
+                SwasthyaFlow / <span className="text-sky-700">{currentNavMeta.label}</span>
               </div>
               <h1 className="text-sm sm:text-base font-semibold text-slate-900 truncate font-editorial">
                 {currentNavMeta.label}
@@ -963,9 +963,9 @@ export default function App() {
         </main>
 
         {/* Quiet Footer */}
-        <footer className="bg-white/80 backdrop-blur-md border-t border-slate-200/80 px-6 py-4 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-3">
+        <footer className="bg-white/75 backdrop-blur-md border-t border-slate-200/80 px-6 py-4 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-slate-800">ClaimPulse AI</strong> · AI-Powered Health Insurance Claims Management Platform for India (ABDM · EHR · NHCX)
+            <strong className="text-slate-800">SwasthyaFlow</strong> · Digital Health Insurance Claims Management Platform for India (ABDM · EHR · NHCX)
           </div>
           <div>Synthetic Demo Data – Not Actual Patient or Insurer Records.</div>
         </footer>
